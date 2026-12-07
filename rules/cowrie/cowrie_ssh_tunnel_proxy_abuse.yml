@@ -1,0 +1,25 @@
+title: SSH Port Forwarding Used As Proxy
+id: 8200e4e5-b9f7-4590-a034-92337856e89e
+status: experimental
+description: |
+  Detects an SSH client asking the server to open a TCP connection to another host
+  (direct-tcpip, the mechanism behind ssh -L / ssh -D). Attackers do this to turn a
+  compromised server into a free proxy, so their traffic appears to come from your IP.
+  Seen in Honeypot Diaries data: 4 IPs requested 226 forwarded connections, to a remote
+  host on port 2535 and to DNS on 1.1.1.1:53 (testing whether the proxy works).
+author: Jay K
+date: 2026-12-07
+tags:
+  - attack.command-and-control
+  - attack.t1090
+  - attack.t1572
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid: cowrie.direct-tcpip.request
+  condition: selection
+falsepositives:
+  - On a real server, admins and developers using SSH tunnels on purpose (filter known users)
+level: high

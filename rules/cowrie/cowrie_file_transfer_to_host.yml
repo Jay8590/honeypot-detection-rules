@@ -1,0 +1,26 @@
+title: File Uploaded Or Downloaded Into SSH Session
+id: f8b27306-d3e1-4251-a6a5-69d107833241
+status: experimental
+description: |
+  Detects a file landing on the server during an SSH session, either pushed over
+  SFTP/SCP or fetched with tools like wget or curl. This is the step where a bot stops
+  looking around and drops its payload. Cowrie saves a copy named by SHA-256 hash.
+  Seen in Honeypot Diaries data: 3 IPs uploaded a file named "sshd" (2 distinct hashes),
+  a name chosen to blend in with the real SSH daemon.
+author: Jay K
+date: 2026-12-07
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid:
+      - cowrie.session.file_upload
+      - cowrie.session.file_download
+  condition: selection
+falsepositives:
+  - On a real server, admins copying files with scp or sftp (filter known users)
+level: high

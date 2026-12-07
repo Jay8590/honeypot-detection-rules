@@ -1,14 +1,17 @@
-title: Shell Positional Parameter Probe
+title: Shell Emulation Probe Suite
 id: bda6a783-26ac-4695-a8bc-23401adfceca
 status: experimental
 description: |
-  Detects a scripted check that sets fake positional arguments with "set --" and prints
-  them back with unique random markers (check_<hash>_arg1, _small_positional). The output
-  only comes out right on a real POSIX shell, so this looks like a scanner testing whether
-  the shell is genuine or emulated (for example, a honeypot) before going further.
-  Seen in Honeypot Diaries data, with a new random hash on every run.
+  Detects a scripted test suite that checks whether the shell is real or emulated (for
+  example, a honeypot). Each run uses a random 32-character hash and tests positional
+  arguments, shell functions, the process ID ($$), arithmetic ($((...))) and plain output,
+  using markers like check_<hash>_small_positional and check_<hash>_transport_done.
+  Only a genuine POSIX shell answers all of them correctly.
+  Seen in 1,064 Honeypot Diaries sessions from 15 IPs. Cowrie failed the arithmetic test
+  ("Command not found"), so these scanners can likely tell it is a honeypot.
 author: Jay K
 date: 2026-12-04
+modified: 2026-12-07
 tags:
   - attack.defense-evasion
   - attack.t1497
@@ -16,12 +19,14 @@ logsource:
   product: cowrie
   service: ssh
 detection:
-  selection:
+  selection_event:
     eventid: cowrie.command.input
-    input|contains|all:
-      - 'set --'
-      - '_small_positional'
-  condition: selection
+  selection_marker:
+    - input|contains|all:
+        - 'check_'
+        - '_small_'
+    - input|contains: '_transport_done'
+  condition: all of selection_*
 falsepositives:
-  - Unlikely. The marker string is specific to this probe
+  - Unlikely. The marker strings are specific to this probe
 level: medium

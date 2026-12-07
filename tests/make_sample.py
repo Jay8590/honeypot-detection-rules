@@ -92,6 +92,20 @@ cmd(bot3_ip, sid, "sh -c 'set -- '\"'\"'check_0123456789abcdef0123456789abcdef_a
     "'\"'\"'check_0123456789abcdef0123456789abcdef_arg2'\"'\"'; printf '\"'\"'\\n%s|%s\\n'\"'\"' "
     "'\"'\"'check_0123456789abcdef0123456789abcdef_small_positional'\"'\"' \"$#|$1|$2\"'", 4208)
 
+# 8. Proxy abuser: tunnels traffic through the server, then drops a fake "sshd" over SFTP
+proxy_ip = "203.0.113.200"
+sid = new_session(proxy_ip, 4800)
+login(proxy_ip, sid, "deploy", "deploy2024", 4801, ok=True)
+events.append({"eventid": "cowrie.direct-tcpip.request", "src_ip": proxy_ip, "session": sid,
+               "dst_ip": "1.1.1.1", "dst_port": 53, "timestamp": ts(4803), "sensor": SENSOR})
+events.append({"eventid": "cowrie.session.file_upload", "src_ip": proxy_ip, "session": sid,
+               "filename": "sshd", "shasum": "0" * 64, "timestamp": ts(4810), "sensor": SENSOR})
+
+# 9. Probe-suite variant without the positional test (only transport_done marker)
+sid = new_session("198.51.100.201", 5400)
+login("198.51.100.201", sid, "root", "Pa55w0rd!", 5401, ok=True)
+cmd("198.51.100.201", sid, "echo; echo 'check_fedcba9876543210fedcba9876543210_transport_done'", 5402)
+
 events.sort(key=lambda e: e["timestamp"])
 out = Path(__file__).with_name("sample_cowrie.json")
 out.write_text("\n".join(json.dumps(e) for e in events) + "\n")

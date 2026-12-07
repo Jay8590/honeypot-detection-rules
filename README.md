@@ -4,14 +4,19 @@ Sigma detection rules written from real attacker behaviour captured on my Cowrie
 
 ## Where the data came from
 
-A Cowrie SSH honeypot on an Oracle Cloud free-tier VM (Mumbai region). In the first 22 hours:
+A Cowrie SSH honeypot on an Oracle Cloud free-tier VM (Mumbai region). First 3.5 days (3 to 7 Dec 2026), 112,891 events:
 
-- 1,852 login attempts from 89 connecting IPs (31 actually tried credentials)
-- One IP made 1,286 of those attempts
-- Top credentials: `root/123456`, `support/support`, `root/password`
-- After getting a shell, bots ran `uname` recon (~1,480 times, some as `/bin/./uname` to dodge simple matching), checked for competing crypto miners, went looking for Telegram Desktop session files, probed for routers and SMS modems, and tested whether the shell was real
+- 8,429 login attempts from 66 IPs (307 IPs connected in total); daily attempts grew from about 2,000 to 3,300
+- Five IPs used the exact same 1,286-entry username/password list, one after another, each run lasting about 2 hours
+- After getting a shell, bots ran `uname` recon in 7,015 sessions (some as `/bin/./uname` to dodge simple matching), checked for competing crypto miners, went looking for Telegram Desktop session files, and probed for routers and SMS modems
+- 1,064 sessions ran a test suite to check whether the shell was real. Cowrie failed the arithmetic test 4,250 times
+- 4 IPs tried to use the server as a proxy (226 forwarded connections), and 3 IPs uploaded a file disguised as `sshd`
 
 Note: Cowrie accepts most passwords by design, so a "successful login" on a honeypot is a bot reaching a fake shell, not a breach.
+
+### Coverage on real data
+
+Against the full log, at least one rule flagged 51 of the 66 IPs that tried to log in, covering 8,414 of 8,429 login attempts (99.8%). The 15 IPs not flagged made a single attempt each.
 
 ## Rules
 
@@ -24,7 +29,9 @@ Note: Cowrie accepts most passwords by design, so a "successful login" on a hone
 | [Uname Recon Immediately After SSH Login](rules/cowrie/cowrie_uname_recon_after_login.yml) | Correlation: temporal ordered | Login, then `uname` within 1 minute, same session | T1082, T1078 | high |
 | [Process Search For Competing Crypto Miners](rules/cowrie/cowrie_competing_miner_check.yml) | Single event | `ps`/`pkill`/`/proc` combined with miner names | T1057 | high |
 | [Telegram Desktop Session Data Access](rules/cowrie/cowrie_telegram_tdata_access.yml) | Single event | Commands touching `TelegramDesktop/tdata` or searching for its `D877F783D5D3EF8C` key folder | T1083, T1005 | high |
-| [Shell Positional Parameter Probe](rules/cowrie/cowrie_shell_emulation_probe.yml) | Single event | Scripted `set --` test that checks whether the shell is real or emulated | T1497 | medium |
+| [Shell Emulation Probe Suite](rules/cowrie/cowrie_shell_emulation_probe.yml) | Single event | Scripted test suite (`check_<hash>_small_*`) that checks whether the shell is real or a honeypot | T1497 | medium |
+| [SSH Port Forwarding Used As Proxy](rules/cowrie/cowrie_ssh_tunnel_proxy_abuse.yml) | Single event | SSH `direct-tcpip` requests that turn the server into a proxy | T1090, T1572 | high |
+| [File Uploaded Or Downloaded Into SSH Session](rules/cowrie/cowrie_file_transfer_to_host.yml) | Single event | Payload dropped over SFTP/SCP or fetched with wget/curl | T1105 | high |
 | [Router And SMS Modem Device Discovery](rules/cowrie/cowrie_router_modem_discovery.yml) | Single event | MikroTik `/ip` commands and searches for GSM modems / SMS gateways | T1082, T1120 | medium |
 
 The correlation rules use the Sigma v2 correlation format. Each correlation file contains its own base rule(s) so every file converts on its own.

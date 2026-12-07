@@ -6,6 +6,7 @@ executed. No SIEM needed.
 
   python tests/run_tests.py                       # sample data, checks expected results
   python tests/run_tests.py path/to/cowrie.json   # your real log, prints what fired
+  python tests/run_tests.py path/to/cowrie.json --all   # list every match, not just 10
 
 Requires Python 3.11+ and: pip install -r requirements.txt
 """
@@ -78,7 +79,9 @@ def run(db, backend, rule_files):
 
 
 def main():
-    log = Path(sys.argv[1]) if len(sys.argv) > 1 else SAMPLE
+    args = [a for a in sys.argv[1:] if a != "--all"]
+    show = None if "--all" in sys.argv else 10
+    log = Path(args[0]) if args else SAMPLE
     db, n = load_log(log)
     print(f"Loaded {n} events from {log}\n")
     results = run(db, sqliteBackend(), sorted(RULES.rglob("*.yml")))
@@ -95,10 +98,10 @@ def main():
             status = "PASS " if ok else "FAIL "
         print(f"{status}{r['title']}")
         print(f"      alerts: {r['alerts']}   matched (src_ip or group): {len(r['hits'])}")
-        for h in r["hits"][:10]:
+        for h in r["hits"][:show]:
             print(f"        - {h}")
-        if len(r["hits"]) > 10:
-            print(f"        ... and {len(r['hits']) - 10} more")
+        if show and len(r["hits"]) > show:
+            print(f"        ... and {len(r['hits']) - show} more")
         if checking and status == "FAIL ":
             print(f"      expected: {sorted(expected.get(rid, []))}")
         print()
