@@ -1,0 +1,43 @@
+title: Cowrie SSH Login Attempt For Spray Detection
+id: 4b3c3ac9-f2b3-40ef-a38e-09188e358277
+name: cowrie_ssh_login_attempt_spray
+status: experimental
+description: Base rule. Every Cowrie SSH login attempt, used to count distinct usernames per source.
+author: Jay K
+date: 2026-12-04
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid:
+      - cowrie.login.success
+      - cowrie.login.failed
+  condition: selection
+level: informational
+---
+title: SSH Username Spraying From Single Source
+id: 744555fd-2c95-4da0-a13b-b04aca6bd007
+status: experimental
+description: |
+  Detects one source IP trying many different usernames in a short window. A flood rule
+  catches volume; this one catches breadth (root, admin, support, ubuntu, oracle...),
+  which is how bots cycle through default service accounts.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.credential-access
+  - attack.t1110.003
+correlation:
+  type: value_count
+  rules:
+    - cowrie_ssh_login_attempt_spray
+  group-by:
+    - src_ip
+  timespan: 10m
+  condition:
+    field: username
+    gte: 5
+falsepositives:
+  - On a production server, a user mistyping their username a few times (raise the threshold there)
+level: medium

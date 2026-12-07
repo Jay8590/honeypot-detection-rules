@@ -1,0 +1,3 @@
+# Passwords such as 123456 are strings in Cowrie logs, so they are quoted on purpose.
+exclusions:
+  cad68d46-c447-4dab-a326-5887e23798cd: number_as_string

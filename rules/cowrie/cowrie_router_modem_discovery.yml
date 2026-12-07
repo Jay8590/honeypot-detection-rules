@@ -1,0 +1,33 @@
+title: Router And SMS Modem Device Discovery
+id: cc5978ef-2e01-4ae7-83d7-ed510bd058e8
+status: experimental
+description: |
+  Detects bots checking what kind of device they landed on: MikroTik RouterOS commands
+  (/ip ...) typed into a Linux shell, or looking for GSM/USB modems and SMS gateway
+  software (smsd, qmuxd). Bots use this to find routers to enlist and SMS-capable devices
+  to abuse. Both seen in Honeypot Diaries data.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1082
+  - attack.t1120
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection_event:
+    eventid: cowrie.command.input
+  selection_device:
+    - input|startswith: '/ip '
+    - input|contains:
+        - '/dev/ttyGSM'
+        - '/dev/ttyUSB-mod'
+        - '/dev/modem'
+        - 'smsd'
+        - 'qmuxd'
+        - '/var/spool/sms'
+  condition: all of selection_*
+falsepositives:
+  - Admins troubleshooting cellular modems on IoT gateways
+level: medium

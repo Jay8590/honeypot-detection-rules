@@ -1,0 +1,21 @@
+title: Uname System Discovery Command
+id: 1f128e53-d8d5-4861-988e-b0329cf46568
+status: experimental
+description: |
+  A shell command containing uname, the first thing most SSH bots run to fingerprint the OS and CPU architecture before choosing a payload.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1082
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid: cowrie.command.input
+    input|contains: 'uname'
+  condition: selection
+falsepositives:
+  - Admins checking kernel versions (on a real host, not on a honeypot)
+level: low

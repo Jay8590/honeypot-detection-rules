@@ -1,0 +1,36 @@
+title: Process Search For Competing Crypto Miners
+id: 0c3077db-d429-4a0b-9648-d65d5240fb1a
+status: experimental
+description: |
+  Detects shell commands that list or kill processes while looking for crypto miners.
+  Cryptojacking bots check whether another miner already owns the box (and often kill it)
+  before dropping their own. Seen in Honeypot Diaries post-login sessions.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1057
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection_event:
+    eventid: cowrie.command.input
+  selection_proc:
+    input|contains:
+      - 'ps '
+      - 'pgrep'
+      - 'pkill'
+      - 'killall'
+      - '/proc/'
+  selection_miner:
+    input|contains:
+      - 'miner'
+      - '[Mm]iner'
+      - 'xmrig'
+      - 'kinsing'
+      - 'kdevtmpfsi'
+  condition: all of selection_*
+falsepositives:
+  - Admins hunting for miners on their own hosts
+level: high

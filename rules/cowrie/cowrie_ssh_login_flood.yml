@@ -1,0 +1,49 @@
+title: Cowrie SSH Login Attempt
+id: 2b0cac00-444f-4d7c-8896-a110281b0c7b
+name: cowrie_ssh_login_attempt
+status: experimental
+description: |
+  Base rule. Matches every SSH login attempt recorded by Cowrie, successful or failed.
+  Cowrie accepts most credentials by design, so "success" here only means the bot got
+  into the fake shell. Both outcomes are counted as attempts.
+author: Jay K
+date: 2026-12-04
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid:
+      - cowrie.login.success
+      - cowrie.login.failed
+  condition: selection
+falsepositives:
+  - None on a honeypot. Every login attempt is unsolicited.
+level: informational
+---
+title: SSH Login Flood From Single Source
+id: 1be04cb5-247a-4d5b-a02e-f80708842c90
+status: experimental
+description: |
+  Detects one source IP making a high volume of SSH login attempts in a short window,
+  the signature of automated password guessing. Built from Honeypot Diaries data where a
+  single IP (109.160.32.129) made 1,286 of 1,852 attempts in 22 hours.
+references:
+  - https://github.com/cowrie/cowrie
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - cowrie_ssh_login_attempt
+  group-by:
+    - src_ip
+  timespan: 5m
+  condition:
+    gte: 20
+falsepositives:
+  - On a production server, a misconfigured script or monitoring tool retrying bad credentials
+level: high

@@ -1,0 +1,65 @@
+title: Cowrie SSH Login Success
+id: 8432e74e-c631-4f7d-8698-5ada749df64e
+name: cowrie_ssh_login_success
+status: experimental
+description: Base rule. A session got past the (fake) SSH login.
+author: Jay K
+date: 2026-12-04
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid: cowrie.login.success
+  condition: selection
+level: informational
+---
+title: Uname System Discovery Command (Correlation Base)
+id: c16d3629-6754-4559-9f45-64d7832c0a35
+name: cowrie_uname_recon_command
+status: experimental
+description: |
+  Base rule for the correlation below. A shell command containing uname, the first thing most
+  SSH bots run to fingerprint the OS and CPU architecture before choosing a payload.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1082
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid: cowrie.command.input
+    input|contains: 'uname'
+  condition: selection
+falsepositives:
+  - Admins checking kernel versions (on a real host, not on a honeypot)
+level: low
+---
+title: Uname Recon Immediately After SSH Login
+id: 5e873299-5b7c-4de0-b639-cd0277f05959
+status: experimental
+description: |
+  Detects the bot pattern seen ~1,445 times in Honeypot Diaries data: log in, then run
+  uname within seconds in the same session. Humans rarely log in and fingerprint the
+  kernel as their first move; scripts almost always do.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1082
+  - attack.initial-access
+  - attack.t1078
+correlation:
+  type: temporal_ordered
+  rules:
+    - cowrie_ssh_login_success
+    - cowrie_uname_recon_command
+  group-by:
+    - session
+  timespan: 1m
+falsepositives:
+  - On a production server, login scripts or config management that print system info
+level: high

@@ -1,0 +1,27 @@
+title: Shell Positional Parameter Probe
+id: bda6a783-26ac-4695-a8bc-23401adfceca
+status: experimental
+description: |
+  Detects a scripted check that sets fake positional arguments with "set --" and prints
+  them back with unique random markers (check_<hash>_arg1, _small_positional). The output
+  only comes out right on a real POSIX shell, so this looks like a scanner testing whether
+  the shell is genuine or emulated (for example, a honeypot) before going further.
+  Seen in Honeypot Diaries data, with a new random hash on every run.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.defense-evasion
+  - attack.t1497
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid: cowrie.command.input
+    input|contains|all:
+      - 'set --'
+      - '_small_positional'
+  condition: selection
+falsepositives:
+  - Unlikely. The marker string is specific to this probe
+level: medium

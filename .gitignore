@@ -1,0 +1,7 @@
+# Never commit raw honeypot logs (they contain the sensor's real IP)
+*.json
+!tests/sample_cowrie.json
+!tests/expected.json
+cowrie.log*
+__pycache__/
+.venv/

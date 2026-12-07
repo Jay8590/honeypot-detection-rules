@@ -1,0 +1,28 @@
+title: Telegram Desktop Session Data Access
+id: 35f6cd7b-95d5-484c-b38a-73ef9ca72b8e
+status: experimental
+description: |
+  Detects shell commands touching the Telegram Desktop tdata folder, or searching for
+  D877F783D5D3EF8C, the folder inside tdata where Telegram keeps its session key files.
+  Copying them lets an attacker open the victim's Telegram without a password or OTP.
+  Both variants (ls of tdata, locate D877F783D5D3EF8Cs) seen in Honeypot Diaries data.
+author: Jay K
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1083
+  - attack.collection
+  - attack.t1005
+logsource:
+  product: cowrie
+  service: ssh
+detection:
+  selection:
+    eventid: cowrie.command.input
+    input|contains:
+      - 'TelegramDesktop/tdata'
+      - 'D877F783D5D3EF8C'
+  condition: selection
+falsepositives:
+  - Backup scripts that include the user's Telegram profile
+level: high
